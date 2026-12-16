@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Discord로 이동 중…</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background:#313338; color:#f2f3f5;
+         display:flex; min-height:100vh; align-items:center; justify-content:center; margin:0; }
+  main { text-align:center; padding:24px; max-width:360px; }
+  a.btn { display:block; margin:12px 0; padding:14px; border-radius:8px; background:#5865f2; color:#fff; text-decoration:none; font-weight:600; }
+  a.sub { background:#4e5058; }
+  p { color:#b5bac1; font-size:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h2>Discord 앱을 여는 중…</h2>
+  <p id="msg">잠시만 기다려 주세요.</p>
+  <a class="btn" id="open-app" href="#">Discord 앱으로 열기</a>
+  <a class="btn sub" id="open-web" href="#">브라우저로 열기</a>
+</main>
+<script>
+// Hermes relay: KakaoTalk "자세히 보기" → Discord app.
+// Usage: ?p=<guild_id>/<channel_id>[/<message_id>]  (numeric IDs only; anything else is rejected)
+(function () {
+  var p = new URLSearchParams(location.search).get("p") || "";
+  var msg = document.getElementById("msg");
+  if (!/^\d{15,20}\/\d{15,20}(\/\d{15,20})?$/.test(p)) {
+    msg.textContent = "잘못된 링크입니다.";
+    document.getElementById("open-app").style.display = "none";
+    document.getElementById("open-web").style.display = "none";
+    return;
+  }
+  var web = "https://discord.com/channels/" + p;
+  var ua = navigator.userAgent;
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua);
+  var inKakao = /KAKAOTALK/i.test(ua);
+
+  var app;
+  if (isAndroid) {
+    // App Link via intent: opens com.discord, falls back to the web URL if the app is missing.
+    app = "intent://discord.com/channels/" + p +
+          "#Intent;scheme=https;package=com.discord;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+  } else {
+    app = "discord://-/channels/" + p;
+  }
+  // Leave KakaoTalk's in-app browser so universal/app links work in the system browser.
+  var external = inKakao ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(web) : web;
+
+  document.getElementById("open-app").href = app;
+  document.getElementById("open-web").href = external;
+
+  if (!isAndroid && !isIOS) { location.replace(web); return; }  // desktop: just go to the web client
+  location.href = app;
+  setTimeout(function () {
+    if (document.visibilityState === "visible") {
+      msg.textContent = "앱이 열리지 않으면 아래 버튼을 눌러 주세요.";
+      if (isIOS) location.href = external;
+    }
+  }, 1500);
+})();
+</script>
+</body>
+</html>
