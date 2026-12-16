@@ -41,26 +41,31 @@
 
   var app;
   if (isAndroid) {
-    // App Link via intent: opens com.discord, falls back to the web URL if the app is missing.
-    app = "intent://discord.com/channels/" + p +
-          "#Intent;scheme=https;package=com.discord;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+    // Discord custom scheme via intent (no browser fallback: stay on this page if blocked).
+    app = "intent://-/channels/" + p + "#Intent;scheme=discord;package=com.discord;end";
   } else {
     app = "discord://-/channels/" + p;
   }
-  // Leave KakaoTalk's in-app browser so universal/app links work in the system browser.
+  // Last resort: leave KakaoTalk's in-app browser and open the web client in the system browser.
   var external = inKakao ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(web) : web;
 
-  document.getElementById("open-app").href = app;
+  var btnApp = document.getElementById("open-app");
+  btnApp.href = app;
   document.getElementById("open-web").href = external;
 
   if (!isAndroid && !isIOS) { location.replace(web); return; }  // desktop: just go to the web client
+
+  // Try once automatically. In-app browsers often block scheme launches without a user tap,
+  // so if we are still visible, do NOT bounce to the web — ask for one tap on our button instead.
   location.href = app;
   setTimeout(function () {
     if (document.visibilityState === "visible") {
-      msg.textContent = "앱이 열리지 않으면 아래 버튼을 눌러 주세요.";
-      if (isIOS) location.href = external;
+      document.querySelector("h2").textContent = "버튼을 눌러 Discord 앱을 여세요";
+      msg.textContent = "카카오톡 브라우저가 자동 실행을 막았어요. 아래 파란 버튼을 한 번 눌러 주세요.";
+      btnApp.style.padding = "22px";
+      btnApp.style.fontSize = "18px";
     }
-  }, 1500);
+  }, 1200);
 })();
 </script>
 </body>
